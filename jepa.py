@@ -17,6 +17,8 @@ class JEPA(nn.Module):
         action_encoder,
         projector=None,
         pred_proj=None,
+        camera_keys=("pixels",),
+        fusion="linear",
     ):
         super().__init__()
 
@@ -26,17 +28,60 @@ class JEPA(nn.Module):
         self.projector = projector or nn.Identity()
         self.pred_proj = pred_proj or nn.Identity()
 
+        self.camera_keys = tuple(camera_keys)
+        self.fusion = fusion
+        num_views = len(self.camera_keys)
+        hidden_dim = encoder.config.hidden_size
+
+        # Per-view identity embedding so the fusion layer knows which camera
+        # each CLS token came from.
+        if num_views > 1:
+            self.view_emb = nn.Parameter(torch.zeros(num_views, hidden_dim))
+        else:
+            self.register_parameter("view_emb", None)
+
+        if fusion == "linear" and num_views > 1:
+            self.view_fuse = nn.Linear(num_views * hidden_dim, hidden_dim)
+        elif fusion == "mean" or num_views == 1:
+            self.view_fuse = None
+        else:
+            raise ValueError(
+                f"Unknown fusion='{fusion}' for num_views={num_views}. "
+                f"Expected 'linear' or 'mean'."
+            )
+
+    def _encode_pixels(self, pixels):
+        """Encode a single (B*T, C, H, W) pixel tensor → CLS token (B*T, D)."""
+        out = self.encoder(pixels, interpolate_pos_encoding=True)
+        return out.last_hidden_state[:, 0]
+
+    def _fuse_views(self, cls_per_view):
+        """Fuse a list of (B*T, D) CLS tokens → (B*T, D)."""
+        if len(cls_per_view) == 1:
+            return cls_per_view[0]
+        if self.view_emb is not None:
+            cls_per_view = [c + self.view_emb[i] for i, c in enumerate(cls_per_view)]
+        if self.view_fuse is not None:
+            return self.view_fuse(torch.cat(cls_per_view, dim=-1))
+        return torch.stack(cls_per_view, dim=0).mean(dim=0)
+
     def encode(self, info):
         """Encode observations and actions into embeddings.
-        info: dict with pixels and action keys
+        info: dict with one or more camera pixel keys (declared via camera_keys)
+              and an optional action key.
         """
 
-        pixels = info['pixels'].float()
-        b = pixels.size(0)
-        pixels = rearrange(pixels, "b t ... -> (b t) ...") # flatten for encoding
-        output = self.encoder(pixels, interpolate_pos_encoding=True)
-        pixels_emb = output.last_hidden_state[:, 0]  # cls token
-        emb = self.projector(pixels_emb)
+        cls_per_view = []
+        b = None
+        for key in self.camera_keys:
+            pixels = info[key].float()
+            if b is None:
+                b = pixels.size(0)
+            pixels = rearrange(pixels, "b t ... -> (b t) ...")
+            cls_per_view.append(self._encode_pixels(pixels))
+
+        fused = self._fuse_views(cls_per_view)  # (B*T, D)
+        emb = self.projector(fused)
         info["emb"] = rearrange(emb, "(b t) d -> b t d", b=b)
 
         if "action" in info:
@@ -60,14 +105,16 @@ class JEPA(nn.Module):
 
     def rollout(self, info, action_sequence, history_size: int = 3):
         """Rollout the model given an initial info dict and action sequence.
-        pixels: (B, S, T, C, H, W)
+        Each camera key in info: (B, S, T, C, H, W)
         action_sequence: (B, S, T, action_dim)
          - S is the number of action plan samples
          - T is the time horizon
         """
 
-        assert "pixels" in info, "pixels not in info_dict"
-        H = info["pixels"].size(2)
+        for key in self.camera_keys:
+            assert key in info, f"{key} not in info_dict"
+        ref_key = self.camera_keys[0]
+        H = info[ref_key].size(2)
         B, S, T = action_sequence.shape[:3]
         act_0, act_future = torch.split(action_sequence, [H, T - H], dim=2)
         info["action"] = act_0
@@ -136,13 +183,17 @@ class JEPA(nn.Module):
                 info_dict[k] = info_dict[k].to(device)
 
         goal = {k: v[:, 0] for k, v in info_dict.items() if torch.is_tensor(v)}
-        goal["pixels"] = goal["goal"]
-
-        for k in info_dict:
+        # Map goal_<cam> -> <cam> so encode() can find each camera's goal frames.
+        for k in list(goal.keys()):
             if k.startswith("goal_"):
-                goal[k[len("goal_") :]] = goal.pop(k)
+                goal[k[len("goal_"):]] = goal.pop(k)
+        # Back-compat: a single-camera setup may pass `goal` as the goal pixels.
+        if "goal" in goal and self.camera_keys == ("pixels",):
+            goal["pixels"] = goal.pop("goal")
+        else:
+            goal.pop("goal", None)
 
-        goal.pop("action")
+        goal.pop("action", None)
         goal = self.encode(goal)
 
         info_dict["goal_emb"] = goal["emb"]

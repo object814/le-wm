@@ -1,0 +1,60 @@
+{
+  "timestamp": "2026-04-30T01:41:35.490876",
+  "python": {
+    "version": "3.10.20 (main, Apr 14 2026, 14:28:08) [Clang 22.1.3 ]",
+    "version_info": {
+      "major": 3,
+      "minor": 10,
+      "micro": 20
+    },
+    "executable": "/le-wm/scripts/.venv/bin/python",
+    "prefix": "/le-wm/scripts/.venv"
+  },
+  "system": {
+    "platform": "Linux-5.14.0-427.42.1.el9_4.x86_64-x86_64-with-glibc2.39",
+    "system": "Linux",
+    "release": "5.14.0-427.42.1.el9_4.x86_64",
+    "machine": "x86_64",
+    "processor": "x86_64",
+    "hostname": "htc-g062"
+  },
+  "packages": {
+    "pip_freeze": "Error getting pip freeze: Command '['/le-wm/scripts/.venv/bin/python', '-m', 'pip', 'freeze']' returned non-zero exit status 1.",
+    "key_packages": {},
+    "total_packages": 0
+  },
+  "cuda": {
+    "nvidia_smi_output": "NVIDIA L40S, 580.65.06, 46068 MiB",
+    "driver_version": "580.65.06"
+  },
+  "git": {
+    "commit_hash": "67dd14f834279451aa405689e88fc92c5e608081",
+    "branch": "metaworld_baselines",
+    "has_uncommitted_changes": true,
+    "uncommitted_changes": "M config/train/lewm.yaml\n?? .gitignore\n?? Metaworld/\n?? config/train/data/metaworld.yaml\n?? docker/le-wm.sif\n?? environment.json\n?? lewm/\n?? outputs/\n?? requirements_frozen.txt\n?? scripts/",
+    "remote_url": "git@github.com:object814/le-wm.git"
+  },
+  "slurm": {
+    "SLURM_JOB_ID": "7582982",
+    "SLURM_JOB_NAME": "bash",
+    "SLURM_JOB_PARTITION": "medium",
+    "SLURM_JOB_NODELIST": "htc-g062",
+    "SLURM_JOB_NUM_NODES": "1",
+    "SLURM_NTASKS": "1",
+    "SLURM_CPUS_PER_TASK": "16",
+    "SLURM_SUBMIT_DIR": "/data/engs-a2i/catz0908/Metaworld/third_party/dreamerv3/sweep",
+    "SLURM_CLUSTER_NAME": "htc"
+  },
+  "environment_variables": {
+    "MASTER_PORT": "53394",
+    "NCCL_VERSION": "2.26.3",
+    "CUDA_VERSION": "12.9.0.036",
+    "CUDA_VISIBLE_DEVICES": "0",
+    "LD_LIBRARY_PATH": "/usr/local/lib/python3.12/dist-packages/torch/lib:/usr/local/lib/python3.12/dist-packages/torch_tensorrt/lib:/usr/local/cuda/compat/lib:/usr/local/nvidia/lib:/usr/local/nvidia/lib64:/.singularity.d/libs",
+    "CUDA_DRIVER_VERSION": "575.51.02",
+    "CUDA_HOME": "/usr/local/cuda",
+    "CUDA_MODULE_LOADING": "LAZY",
+    "PATH": "/le-wm/scripts/.venv/bin:/opt/le-wm-venv/bin:/root/.local/bin:/usr/local/lib/python3.12/dist-packages/torch_tensorrt/bin:/usr/local/nvidia/bin:/usr/local/cuda/bin:/usr/local/mpi/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/local/ucx/bin:/opt/amazon/efa/bin:/opt/tensorrt/bin",
+    "CUDA_DEVICE_ORDER": "PCI_BUS_ID"
+  }
+}

@@ -1,0 +1,1 @@
+Error getting pip freeze: Command '['/le-wm/scripts/.venv/bin/python', '-m', 'pip', 'freeze']' returned non-zero exit status 1.

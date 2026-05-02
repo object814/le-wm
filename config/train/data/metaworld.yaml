@@ -1,0 +1,13 @@
+dataset:
+  num_steps: ${eval:'${wm.num_preds} + ${wm.history_size}'}
+  frameskip: 3
+  name: metaworld_pickplace
+  keys_to_load:
+    - pixels_topview
+    - pixels_front
+    - pixels_gripperPOV
+    - action
+    - proprio
+  keys_to_cache:
+    - action
+    - proprio

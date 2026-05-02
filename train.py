@@ -52,9 +52,20 @@ def run(cfg):
     #########################
 
     dataset = swm.data.HDF5Dataset(**cfg.data.dataset, transform=None)
-    transforms = [get_img_preprocessor(source='pixels', target='pixels', img_size=cfg.img_size)]
-    
+
+    camera_keys = [
+        col for col in cfg.data.dataset.keys_to_load if col.startswith("pixels")
+    ]
+    if not camera_keys:
+        raise ValueError("No pixel keys (pixels_*) found in keys_to_load.")
+
+    transforms = [
+        get_img_preprocessor(source=cam, target=cam, img_size=cfg.img_size)
+        for cam in camera_keys
+    ]
+
     with open_dict(cfg):
+        cfg.wm.camera_keys = list(camera_keys)
         for col in cfg.data.dataset.keys_to_load:
             if col.startswith("pixels"):
                 continue
@@ -121,6 +132,8 @@ def run(cfg):
         action_encoder=action_encoder,
         projector=projector,
         pred_proj=predictor_proj,
+        camera_keys=camera_keys,
+        fusion=cfg.wm.get("fusion", "linear"),
     )
 
     optimizers = {

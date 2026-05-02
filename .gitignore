@@ -1,0 +1,8 @@
+datasets/
+.*/
+wandb/
+Metaworld/
+vjepa2/
+*.sif
+lewm/
+outputs/

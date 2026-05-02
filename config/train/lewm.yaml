@@ -1,9 +1,9 @@
 defaults:
   - _self_
-  - data: pusht
+  - data: metaworld
 
 output_model_name: lewm
-subdir: ${hydra:job.id}
+subdir: ${output_model_name}_${now:%Y-%m-%d_%H-%M-%S}
 
 num_workers: 6
 train_split: 0.9
@@ -35,7 +35,7 @@ optimizer:
 wandb:
   enabled: True
   config:
-    entity: lewm
+    entity: haoyu-a2i
     project: lewm
     name: ${output_model_name}
     id: ${subdir}
@@ -47,6 +47,7 @@ wm:
   history_size: 3
   num_preds: 1
   embed_dim: 192
+  fusion: linear  # 'linear' (concat -> Linear with per-view embedding) or 'mean'
 
 predictor:
   depth: 6
